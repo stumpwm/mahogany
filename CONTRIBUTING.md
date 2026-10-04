@@ -82,3 +82,46 @@ harder to use `git blame`. You can ignore these commits by adding the
 ``` bash
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
+
+## AI Usage
+
+AI usage is strongly discouraged. The process that surrounds open source
+software is ultimately about human collaboration, and LLMs bypass often bypass
+this. This [blog article](https://simonwillison.net/2026/Apr/30/zig-anti-ai/) on
+Zig's AI ban puts it best:
+
+> Zig values contributors over their contributions. Each contributor represents
+  an investment by the Zig core team - the primary goal of reviewing and
+  accepting PRs isn't to land new code, it's to help grow new contributors who
+  can become trusted and prolific over time.
+
+> LLM assistance breaks that completely. It doesn't matter if the LLM helps you
+  submit a perfect PR to Zig - the time the Zig team spends reviewing your work
+  does nothing to help them add new, confident, trustworthy contributors to
+  their overall project.
+
+The rules surrounding the usage of AI tools in this repository try to put this
+sentiment into practice.
+
+### Usage
++ *No autonomous AI agent use or vibe coding.* This applies especially to "drive
+  by PRs" where users have tasked an AI with finding open issues on random
+  projects and submitting PRs for them.
++ *No AI-generated text in human-to-human communication*. This includes PR
+  descriptions.
++ *Do not use AI to generate user-facing media (e.g. documentation, images and
+  audio)*.
++ *Do not include AI tools as the co-author of a commit or PR*. By submitting a
+  PR, you take full responsiblity for the code you submit.
++ *Include what parts of the commit are authored by AI.*
+  + See the [SBCL repository](https://github.com/sbcl/sbcl) for some good
+    examples. Including something like "Implementation mostly done by AI with
+    prose completely rewritten by me." at the bottom of the commit works. Do not
+    mention the specific tool used.
+
+Overly large or unfocused commits or PRs produced may be closed without
+review. When using AI as a coding tool, the output should be almost
+indistiguishable to what you would write without the use of AI.
+
+If AI submissions are constently bad or PRs that break these rules appear often,
+AI contributions may be banned.
