@@ -118,10 +118,9 @@ view, if there was one."
                            x y)))
           (return-from frame-at layer-frame))
         ;; output nodes have exactly 1 child:
-        (alexandria:when-let*
-            ((f (car (tree-children parent)))
-             (found (frame-at f x y)))
-          (return-from frame-at found))
+        (let ((child (car (tree-children parent))))
+          (alexandria:when-let ((found (frame-at child x y)))
+            (return-from frame-at found)))
         ;; Note that unless a bottom surface requests an exclusive
         ;; zone, none of the layers underneath the tiling layer
         ;; will be accessable.
