@@ -19,7 +19,9 @@
    (overlay-layer :initarg :overlay
                   :initform nil
                   :type list
-                  :reader output-container-overlay)))
+                  :reader output-container-overlay))
+  (:documentation "Class that manages an hrt:output and the layer shell surfaces
+that are associated with it."))
 
 (defun output-container-add-layer-shell (output-container surface)
   (declare (type output-container output-container)

@@ -34,9 +34,22 @@ struct hrt_layer_shell_surface {
 typedef void (*layer_shell_event_handler)(struct hrt_layer_shell_surface *);
 
 struct hrt_layer_shell_callbacks {
+    /**
+     * Called when a new (unmapped) surface is added. The compositor must
+     * place it on an output with hrt_layer_shell_surface_place
+     * before calling hrt_layer_shell_finish_init on it. Otherwise,
+     * call hrt_layer_shell_surface_abort on it to avoid a resource
+     * leak.
+     */
     layer_shell_event_handler new_layer_surface;
     layer_shell_event_handler layer_surface_mapped;
     layer_shell_event_handler layer_surface_unmapped;
+    /**
+     * Called when layer shell surfaces that occlude
+     * parts of the output have changed. This does not get called
+     * when the layer shell surfaces have changed positions due to
+     * output configuration changes.
+     **/
     void (*layers_reconfigured)(struct hrt_output *);
     layer_shell_event_handler keyboard_interactivity_updated;
     layer_shell_event_handler layer_changed;
@@ -93,6 +106,9 @@ enum hrt_layer_shell_keyboard_interactivity
 hrt_layer_surface_keyboard_interactivity(
     struct hrt_layer_shell_surface *surface);
 
+/**
+ * Get the layer that the layer surface is in
+ */
 enum zwlr_layer_shell_v1_layer
 hrt_layer_surface_layer(struct hrt_layer_shell_surface *surface);
 
