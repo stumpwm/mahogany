@@ -116,6 +116,7 @@ or another function that does MUST be called after."
     (group-move-view source destination view :make-current nil)))
 
 (defun group-focus-frame (group frame seat)
+  (declare (type mahogany-group group))
   (with-accessors ((current-frame mahogany-group-current-frame)) group
     (when current-frame
       (group-unfocus-frame group current-frame seat))
@@ -123,6 +124,7 @@ or another function that does MUST be called after."
     (setf current-frame frame)))
 
 (defun group-unfocus-frame (group frame seat)
+  (declare (type mahogany-group group))
   (with-accessors ((current-frame mahogany-group-current-frame)) group
     (tree:unmark-frame-focused frame seat)
     (setf current-frame nil)))
@@ -155,7 +157,8 @@ or another function that does MUST be called after."
       (tree:reconfigure-node tree output))))
 
 (defun group-reconfigure-outputs (group outputs)
-  (declare (type mahogany-group group))
+  (declare (type mahogany-group group)
+           (type vector outputs))
   "Re-examine where the outputs are and adjust the trees that are associated with them
 to match."
   (log-string :debug "Reconfiguring group ~S outputs"
@@ -172,6 +175,7 @@ to match."
       value)))
 
 (defun %group-current-output-node (group)
+  (declare (type mahogany-group group))
   (alexandria:when-let ((cur-frame (mahogany-group-current-frame group)))
     (tree:find-root-frame cur-frame)))
 
@@ -257,7 +261,8 @@ to match."
       (%swap-view-into-frame group current-frame view))))
 
 (defun group-unmap-view (group view)
-  (declare (type mahogany-group group))
+  (declare (type mahogany-group group)
+           (type hrt:view view))
   (with-accessors ((view-list mahogany-group-views)
                    (output-map mahogany-group-output-map)
                    (hidden mahogany-group-hidden-views))
@@ -292,7 +297,8 @@ to match."
         (hrt:dirty-view-transaction)))))
 
 (defun group-remove-view (group view)
-  (declare (type mahogany-group group))
+  (declare (type mahogany-group group)
+           (type hrt:view view))
   (with-accessors ((view-list mahogany-group-views)
                    (output-map mahogany-group-output-map)
                    (hidden mahogany-group-hidden-views)
@@ -351,6 +357,7 @@ currently focused frame"
                    hidden-info))))
 
 (defun %remove-hidden-view-info (group view)
+  (declare (type mahogany-group group))
   (alexandria:when-let ((hidden-info (mahogany-group-fullscreen-hidden group)))
     (remhash view (%fullscreen-hidden-info-view-map
                  hidden-info))))
