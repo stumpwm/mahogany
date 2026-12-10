@@ -78,3 +78,7 @@
 (defun server-seat (state)
   (declare (type mahogany-state state))
   (hrt:hrt-server-seat (state-server state)))
+
+(defun state-locked-p (state)
+  (declare (type mahogany-state state))
+  (hrt::hrt-session-locked (state-server state)))
