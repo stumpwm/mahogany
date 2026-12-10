@@ -15,6 +15,7 @@
 ;; Don't implement set-position and set-dimensions, as there are two differen
 ;;  dimensions we need to worry about; the usable area for the tilted layers
 ;;  and the full area for the fullscreen windows. These methods don't differentiate.
+;;  instead, RECONFIGURE-NODE is used instead.
 
 (defun set-fullscreen (output-node view)
   "Set the given view to fullscreen on this output and return the previously fullscreened
