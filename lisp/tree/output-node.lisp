@@ -6,8 +6,9 @@
   (multiple-value-bind (x y width height) (hrt:output-usable-area output)
     (log-string :trace "Reconfiguring output node ~S to (~S,~S) width: ~S height: ~S"
                 (hrt:output-full-name output) x y width height)
-    (set-position (first (tree-children node)) x y)
-    (set-dimensions (first (tree-children node)) width height))
+    (let ((child (first (tree-children node))))
+      (set-position child x y)
+      (set-dimensions child width height)))
   (alexandria:when-let ((fullscreen-node (output-node-fullscreen node)))
     (hrt:scene-fullscreen-configure (%fullscreen-data-node fullscreen-node) output)))
 
