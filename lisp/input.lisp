@@ -226,7 +226,9 @@ NIL goes back to libinput's default, which is the same as 0."
   (declare (optimize (speed 3))
            #+sbcl
            (sb-ext:muffle-conditions sb-ext:compiler-note))
-  (when (not (zerop (logand *keyboard-focus-bits* +wheel-mask+)))
+  (when (and
+         (not (state-locked-p *compositor-state*))
+         (not (zerop (logand *keyboard-focus-bits* +wheel-mask+))))
     (%focus-frame-under-cursor seat))
   (hrt:hrt-seat-notify-axis seat event))
 
@@ -237,7 +239,9 @@ NIL goes back to libinput's default, which is the same as 0."
   (declare (optimize (speed 3))
            #+sbcl
            (sb-ext:muffle-conditions sb-ext:compiler-note))
-  (when (not (zerop (logand *keyboard-focus-bits* +click-mask+)))
+  (when (and
+         (not (state-locked-p *compositor-state*))
+         (not (zerop (logand *keyboard-focus-bits* +click-mask+))))
     (%focus-frame-under-cursor seat))
   (hrt:hrt-seat-notify-button seat event))
 
@@ -251,8 +255,9 @@ NIL goes back to libinput's default, which is the same as 0."
   (cffi:with-foreign-slots ((hrt:keysyms hrt:modifiers hrt:keysyms-len hrt:wl-key-state)
                             info (:struct hrt:hrt-keypress-info))
     ;; don't check for key commands if we are collecting args:
-    (when *collecting-args-p*
-      (log-string :trace "Not checking keybinding due to interactive command")
+    (when (or *collecting-args-p*
+              (state-locked-p *compositor-state*))
+      (log-string :trace "Not checking keybinding due to lock or interactive command")
       (return-from keyboard-callback nil))
     ;; I'm not sure why this is an array, but it's what tinywl does:
     (dotimes (i hrt:keysyms-len)

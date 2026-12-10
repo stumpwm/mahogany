@@ -81,4 +81,4 @@
 
 (defun state-locked-p (state)
   (declare (type mahogany-state state))
-  (hrt::hrt-session-locked (state-server *compositor-state*)))
+  (hrt::hrt-session-locked (state-server state)))
