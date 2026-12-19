@@ -6,6 +6,7 @@
 #include <wlr/interfaces/wlr_buffer.h>
 
 HRT_DEFINE_CLEANUP(cairo_surface_t, cairo_surface_destroy)
+HRT_DEFINE_CLEANUP(cairo_t, cairo_destroy)
 
 /* this will get called whenever wlr_scene_node_destroy() is called on the parent
  * wlr_scene_buffer, or with wlr_buffer_drop() during error handling */
