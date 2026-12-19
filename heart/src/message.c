@@ -14,15 +14,15 @@
 
 static PangoLayout *get_pango_layout(PangoContext *context, const char *font,
                                      double scale, const char *text) {
-    PangoLayout *layout        = pango_layout_new(context);
-    PangoFontDescription *desc = pango_font_description_from_string(font);
-    PangoAttrList *attrs;
+    PangoLayout *layout = pango_layout_new(context);
+    g_autoptr(PangoFontDescription) desc =
+        pango_font_description_from_string(font);
 
     /* scale for specific output
      * it's better to scale at the font rendering level with proper antialiasing instead of letting
      * the compositor scale the whole surface when rendering on a specific output,
      * which results in blurry rendered text */
-    attrs = pango_attr_list_new();
+    g_autoptr(PangoAttrList) attrs = pango_attr_list_new();
     pango_attr_list_insert(attrs, pango_attr_scale_new(scale));
 
     pango_layout_set_font_description(layout, desc);
@@ -30,8 +30,6 @@ static PangoLayout *get_pango_layout(PangoContext *context, const char *font,
     pango_layout_set_attributes(layout, attrs);
     pango_layout_set_text(layout, text, -1);
 
-    pango_attr_list_unref(attrs);
-    pango_font_description_free(desc);
     return layout;
 }
 
