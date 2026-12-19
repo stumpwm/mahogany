@@ -248,6 +248,7 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
                     &framed_box))
         return false;
 
+    [[gnu::cleanup(hrt_cairo_buffer_drop_cleanup)]]
     struct hrt_cairo_buffer *message = render_message(text, scale, theme);
     if (!message)
         return false;
@@ -255,7 +256,6 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
     struct wlr_box message_box;
     if (!compute_scaled_box(message->base.width, message->base.height, scale,
                             &message_box)) {
-        wlr_buffer_drop(&message->base);
         return false;
     }
 
@@ -266,20 +266,17 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
     message_box.y = framed_box.y;
 
     if (!gravity_coords(gravity, &framed_box, &message_box)) {
-        wlr_buffer_drop(&message->base);
         return false;
     }
 
     struct wlr_scene_buffer *scene_buffer =
         wlr_scene_buffer_create(server->scene_root->overlay, &message->base);
     if (!scene_buffer) {
-        wlr_buffer_drop(&message->base);
         return false;
     }
 
     enum wlr_scale_filter_mode scale_filter =
         compute_scale_filter(&message->base, scale);
-    wlr_buffer_drop(&message->base);
     wlr_scene_buffer_set_filter_mode(scene_buffer, scale_filter);
     wlr_scene_buffer_set_dest_size(scene_buffer, message_box.width,
                                    message_box.height);
