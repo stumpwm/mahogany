@@ -86,7 +86,8 @@ render_message(const char *text, double scale,
     }
 
     cairo_t *c = cairo_create(message->surface);
-    if (!c) {
+    if (cairo_status(c) != CAIRO_STATUS_SUCCESS) {
+        cairo_destroy(c);
         wlr_buffer_drop(&message->base);
         message = NULL;
         goto out;

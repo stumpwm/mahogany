@@ -46,8 +46,9 @@ static bool draw_box(struct hrt_border_box_style *style,
                      cairo_surface_t *surface, const double width,
                      const double height, const double scale) {
     cairo_t *cairo = cairo_create(surface);
-    if (!cairo) {
+    if (cairo_status(cairo) != CAIRO_STATUS_SUCCESS) {
         wlr_log(WLR_ERROR, "Cannot create cairo surface context for border");
+        cairo_destroy(cairo);
         return false;
     }
     cairo_set_source_rgba(cairo, style->stroke_color[0], style->stroke_color[1],
