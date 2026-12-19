@@ -8,6 +8,7 @@
 #include <hrt/hrt_server.h>
 #include <hrt/hrt_input.h>
 
+#include "cleanup.h"
 #include "idle_impl.h"
 #include "scene_descriptor.h"
 
@@ -142,11 +143,15 @@ static void seat_frame(struct wl_listener *listener, void *data) {
 
 constexpr uint32_t xcursor_base_size = 24;
 
+static HRT_DEFINE_CLEANUP(struct wlr_xcursor_manager,
+                          wlr_xcursor_manager_destroy);
+
 bool hrt_seat_cursor_set_theme(struct hrt_seat *seat, char *theme_name,
                                uint32_t base_size) {
     if (base_size < 1) {
         wlr_log(WLR_ERROR, "Cannot set cursor base size to zero.");
     }
+    [[gnu::cleanup(wlr_xcursor_manager_destroy_cleanup)]]
     struct wlr_xcursor_manager *manager =
         wlr_xcursor_manager_create(theme_name, base_size);
     if (!manager) {
@@ -160,17 +165,14 @@ bool hrt_seat_cursor_set_theme(struct hrt_seat *seat, char *theme_name,
         if (!wlr_xcursor_manager_load(manager, scale)) {
             wlr_log(WLR_ERROR, "Failed to load cursor theme for scale %f",
                     scale);
-            goto error;
+            return false;
         }
     }
     wlr_xcursor_manager_destroy(seat->xcursor_manager);
-    seat->xcursor_manager = manager;
+    seat->xcursor_manager = hrt_steal(manager);
     hrt_seat_reset_view_under(seat);
 
     return true;
-error:
-    wlr_xcursor_manager_destroy(manager);
-    return false;
 }
 
 bool hrt_cursor_init(struct hrt_seat *seat, struct hrt_server *server) {
