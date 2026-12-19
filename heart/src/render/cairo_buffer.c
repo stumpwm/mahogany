@@ -48,6 +48,7 @@ struct hrt_cairo_buffer *hrt_cairo_buffer_create(int width, int height) {
     buffer->surface =
         cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
     if (cairo_surface_status(buffer->surface) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(buffer->surface);
         free(buffer);
         return nullptr;
     }
