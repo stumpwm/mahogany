@@ -75,6 +75,7 @@ static bool draw_box(struct hrt_border_box_style *style,
 
 struct hrt_cairo_buffer *draw_box_surface(struct hrt_border_box_style *style,
                                           int width, int height, float scale) {
+    [[gnu::cleanup(hrt_cairo_buffer_drop_cleanup)]]
     struct hrt_cairo_buffer *buffer = hrt_cairo_buffer_create(width, height);
     if (!buffer) {
         wlr_log(WLR_ERROR, "%s: cannot get pango layout", __func__);
@@ -82,11 +83,10 @@ struct hrt_cairo_buffer *draw_box_surface(struct hrt_border_box_style *style,
     }
 
     if (!draw_box(style, buffer->surface, width, height, scale)) {
-        wlr_buffer_drop(&buffer->base);
         return nullptr;
     }
 
-    return buffer;
+    return hrt_steal(buffer);
 }
 
 static bool box_check_scale(struct hrt_border_box *box) {

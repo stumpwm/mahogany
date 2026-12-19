@@ -8,6 +8,12 @@
 HRT_DEFINE_CLEANUP(cairo_surface_t, cairo_surface_destroy)
 HRT_DEFINE_CLEANUP(cairo_t, cairo_destroy)
 
+void hrt_cairo_buffer_drop_cleanup(struct hrt_cairo_buffer **buffer) {
+    if (*buffer) {
+        wlr_buffer_drop(&(*buffer)->base);
+    }
+}
+
 /* this will get called whenever wlr_scene_node_destroy() is called on the parent
  * wlr_scene_buffer, or with wlr_buffer_drop() during error handling */
 static void cairo_buffer_destroy(struct wlr_buffer *wlr_buffer) {
