@@ -139,24 +139,25 @@ struct hrt_border_box *hrt_border_box_create(struct wlr_scene_tree *parent,
                                              struct hrt_border_box_style *style,
                                              int x, int y, int width,
                                              int height) {
-    struct hrt_border_box *box = calloc(1, sizeof(*box));
+    [[gnu::cleanup(free_cleanup)]] struct hrt_border_box *box =
+        calloc(1, sizeof(*box));
     if (!box) {
         wlr_log(WLR_ERROR, "Cannot alloc box");
         return nullptr;
     }
-    box->buffer = hrt_cairo_buffer_create(width, height);
-    if (!box->buffer) {
+    [[gnu::cleanup(hrt_cairo_buffer_drop_cleanup)]]
+    struct hrt_cairo_buffer *buffer = hrt_cairo_buffer_create(width, height);
+    if (!buffer) {
         wlr_log(WLR_ERROR, "Cannot create cairo buffer");
-        free(box);
         return nullptr;
     }
 
     box->style = style;
 
-    box->scene_buffer = wlr_scene_buffer_create(parent, &box->buffer->base);
+    box->scene_buffer = wlr_scene_buffer_create(parent, &buffer->base);
     if (!box->scene_buffer) {
         wlr_log(WLR_ERROR, "Failed to build wlr_scene_buffer");
-        goto error;
+        return nullptr;
     }
     box->scene_buffer->point_accepts_input = buffer_accepts_input_p;
 
@@ -175,22 +176,24 @@ struct hrt_border_box *hrt_border_box_create(struct wlr_scene_tree *parent,
         wlr_scene_buffer_set_filter_mode(box->scene_buffer, scale_filter);
         wlr_scene_buffer_set_dest_size(box->scene_buffer, width, height);
 
-        if (!draw_box(style, box->buffer->surface, width, height, scale)) {
+        if (!draw_box(style, buffer->surface, width, height, scale)) {
             wlr_log(WLR_ERROR, "Failed to draw box");
-            goto error;
+            return nullptr;
         }
 
         if (!box_check_scale(box)) {
             wlr_log(WLR_ERROR, "Invalid scale: %f", scale);
-            goto error;
+            return nullptr;
         }
     }
 
     if (!scene_descriptor_assign(&box->scene_buffer->node,
                                  HRT_SCENE_DESC_NON_INTERACTIVE, box)) {
         wlr_log(WLR_ERROR, "Failed to build scene descriptor");
-        goto error;
+        return nullptr;
     }
+
+    box->buffer = hrt_steal(buffer);
 
     wlr_scene_node_set_enabled(&box->scene_buffer->node, true);
 
@@ -204,12 +207,7 @@ struct hrt_border_box *hrt_border_box_create(struct wlr_scene_tree *parent,
     wl_list_insert(&style->boxes, &box->link);
     hrt_border_box_style_ref(style);
 
-    return box;
-
-error:
-    wlr_buffer_drop(&box->buffer->base);
-    free(box);
-    return nullptr;
+    return hrt_steal(box);
 }
 
 void hrt_border_box_destroy(struct hrt_border_box *box) {
