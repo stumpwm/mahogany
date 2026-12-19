@@ -4,6 +4,10 @@
 #include <wlr/types/wlr_buffer.h>
 #include <cairo.h>
 
+#include "cleanup.h"
+
+HRT_DECLARE_CLEANUP(cairo_surface_t, cairo_surface_destroy);
+
 struct hrt_cairo_buffer {
     struct wlr_buffer base;
     cairo_surface_t *surface;
