@@ -161,7 +161,7 @@ The order of execution is not guaranteed if multiple lambdas are added at the sa
     initialized))
 
 (defun server-start (server)
-  (float-features:with-float-traps-masked (:overflow :divide-by-zero)
+  (float-features:with-float-traps-masked (:overflow :divide-by-zero :invalid)
     (hrt-server-start server)))
 
 (defun server-finish (server)
