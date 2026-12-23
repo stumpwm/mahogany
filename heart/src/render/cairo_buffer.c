@@ -5,6 +5,15 @@
 
 #include <wlr/interfaces/wlr_buffer.h>
 
+HRT_DEFINE_CLEANUP(cairo_surface_t, cairo_surface_destroy)
+HRT_DEFINE_CLEANUP(cairo_t, cairo_destroy)
+
+void hrt_cairo_buffer_drop_cleanup(struct hrt_cairo_buffer **buffer) {
+    if (*buffer) {
+        wlr_buffer_drop(&(*buffer)->base);
+    }
+}
+
 /* this will get called whenever wlr_scene_node_destroy() is called on the parent
  * wlr_scene_buffer, or with wlr_buffer_drop() during error handling */
 static void cairo_buffer_destroy(struct wlr_buffer *wlr_buffer) {
@@ -39,19 +48,20 @@ static const struct wlr_buffer_impl cairo_buffer_impl = {
 };
 
 struct hrt_cairo_buffer *hrt_cairo_buffer_create(int width, int height) {
-    struct hrt_cairo_buffer *buffer = calloc(1, sizeof(*buffer));
+    [[gnu::cleanup(free_cleanup)]] struct hrt_cairo_buffer *buffer =
+        calloc(1, sizeof(*buffer));
     if (!buffer) {
         wlr_log(WLR_ERROR, "Could not allocate hrt_cairo_buffer");
         return nullptr;
     }
 
-    buffer->surface =
+    [[gnu::cleanup(cairo_surface_destroy_cleanup)]] cairo_surface_t *surface =
         cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
-    if (cairo_surface_status(buffer->surface) != CAIRO_STATUS_SUCCESS) {
-        free(buffer);
+    if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
         return nullptr;
     }
 
+    buffer->surface = hrt_steal(surface);
     wlr_buffer_init(&buffer->base, &cairo_buffer_impl, width, height);
-    return buffer;
+    return hrt_steal(buffer);
 }

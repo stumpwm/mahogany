@@ -14,15 +14,15 @@
 
 static PangoLayout *get_pango_layout(PangoContext *context, const char *font,
                                      double scale, const char *text) {
-    PangoLayout *layout        = pango_layout_new(context);
-    PangoFontDescription *desc = pango_font_description_from_string(font);
-    PangoAttrList *attrs;
+    PangoLayout *layout = pango_layout_new(context);
+    g_autoptr(PangoFontDescription) desc =
+        pango_font_description_from_string(font);
 
     /* scale for specific output
      * it's better to scale at the font rendering level with proper antialiasing instead of letting
      * the compositor scale the whole surface when rendering on a specific output,
      * which results in blurry rendered text */
-    attrs = pango_attr_list_new();
+    g_autoptr(PangoAttrList) attrs = pango_attr_list_new();
     pango_attr_list_insert(attrs, pango_attr_scale_new(scale));
 
     pango_layout_set_font_description(layout, desc);
@@ -30,10 +30,10 @@ static PangoLayout *get_pango_layout(PangoContext *context, const char *font,
     pango_layout_set_attributes(layout, attrs);
     pango_layout_set_text(layout, text, -1);
 
-    pango_attr_list_unref(attrs);
-    pango_font_description_free(desc);
     return layout;
 }
+
+static HRT_DEFINE_CLEANUP(cairo_font_options_t, cairo_font_options_destroy);
 
 /* TODO: tweak font options */
 static cairo_font_options_t *get_font_options() {
@@ -54,21 +54,18 @@ render_message(const char *text, double scale,
     int border_padding = theme->message_padding;
     int border_width   = theme->message_border_width;
 
-    struct hrt_cairo_buffer *message   = NULL;
-    PangoContext *pango_context        = NULL;
-    cairo_font_options_t *font_options = NULL;
-    PangoLayout *pango_layout          = NULL;
-
     /* setup pango layout and measure rendered text size */
-    pango_context =
+    g_autoptr(PangoContext) pango_context =
         pango_font_map_create_context(pango_cairo_font_map_get_default());
-    font_options = get_font_options();
+    [[gnu::cleanup(cairo_font_options_destroy_cleanup)]]
+    cairo_font_options_t *font_options = get_font_options();
     pango_cairo_context_set_font_options(pango_context, font_options);
 
-    pango_layout = get_pango_layout(pango_context, font, scale, text);
+    g_autoptr(PangoLayout) pango_layout =
+        get_pango_layout(pango_context, font, scale, text);
     if (!pango_layout) {
         wlr_log(WLR_ERROR, "%s: cannot get pango layout", __func__);
-        goto out;
+        return nullptr;
     }
 
     int text_width, text_height;
@@ -78,18 +75,19 @@ render_message(const char *text, double scale,
     int total_width  = text_width + ((border_width + border_padding) * 2);
     int total_height = text_height + ((border_width + border_padding) * 2);
 
-    message = hrt_cairo_buffer_create(total_width, total_height);
+    [[gnu::cleanup(hrt_cairo_buffer_drop_cleanup)]]
+    struct hrt_cairo_buffer *message =
+        hrt_cairo_buffer_create(total_width, total_height);
     if (!message) {
         wlr_log(WLR_ERROR, "%s: cannot allocate message: %s", __func__,
                 strerror(errno));
-        goto out;
+        return nullptr;
     }
 
-    cairo_t *c = cairo_create(message->surface);
-    if (!c) {
-        wlr_buffer_drop(&message->base);
-        message = NULL;
-        goto out;
+    [[gnu::cleanup(cairo_destroy_cleanup)]] cairo_t *c =
+        cairo_create(message->surface);
+    if (cairo_status(c) != CAIRO_STATUS_SUCCESS) {
+        return nullptr;
     }
 
     cairo_set_antialias(c, CAIRO_ANTIALIAS_BEST);
@@ -119,17 +117,8 @@ render_message(const char *text, double scale,
                   border_width + border_padding);
     pango_cairo_update_layout(c, pango_layout);
     pango_cairo_show_layout(c, pango_layout);
-    cairo_destroy(c);
 
-out:
-    if (pango_layout)
-        g_object_unref(pango_layout);
-    if (pango_context)
-        g_object_unref(pango_context);
-    if (font_options)
-        cairo_font_options_destroy(font_options);
-
-    return message;
+    return hrt_steal(message);
 }
 
 static bool margin_box(struct wlr_box *src, int margin_x, int margin_y,
@@ -259,6 +248,7 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
                     &framed_box))
         return false;
 
+    [[gnu::cleanup(hrt_cairo_buffer_drop_cleanup)]]
     struct hrt_cairo_buffer *message = render_message(text, scale, theme);
     if (!message)
         return false;
@@ -266,7 +256,6 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
     struct wlr_box message_box;
     if (!compute_scaled_box(message->base.width, message->base.height, scale,
                             &message_box)) {
-        wlr_buffer_drop(&message->base);
         return false;
     }
 
@@ -277,14 +266,12 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
     message_box.y = framed_box.y;
 
     if (!gravity_coords(gravity, &framed_box, &message_box)) {
-        wlr_buffer_drop(&message->base);
         return false;
     }
 
     struct wlr_scene_buffer *scene_buffer =
         wlr_scene_buffer_create(server->scene_root->overlay, &message->base);
     if (!scene_buffer) {
-        wlr_buffer_drop(&message->base);
         return false;
     }
 
