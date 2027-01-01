@@ -5,8 +5,8 @@
 
 #include <wlr/interfaces/wlr_buffer.h>
 
-/* this will get called whenever wlr_scene_node_destroy() is called on the parent
- * wlr_scene_buffer, or with wlr_buffer_drop() during error handling */
+/* this will get called when last reference to the the buffer is dropped
+   via wlr_buffer_drop(). */
 static void cairo_buffer_destroy(struct wlr_buffer *wlr_buffer) {
     struct hrt_cairo_buffer *buffer = wl_container_of(wlr_buffer, buffer, base);
     wlr_buffer_finish(wlr_buffer);
