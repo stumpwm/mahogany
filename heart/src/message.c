@@ -62,7 +62,15 @@ render_message(const char *text, double scale,
     /* setup pango layout and measure rendered text size */
     pango_context =
         pango_font_map_create_context(pango_cairo_font_map_get_default());
+
     font_options = get_font_options();
+    cairo_status_t font_status = cairo_font_options_status(font_options);
+    if (font_status != CAIRO_STATUS_SUCCESS) {
+        wlr_log(WLR_ERROR, "Error getting cairo fonts: %s",
+                cairo_status_to_string(font_status));
+        goto out;
+    }
+
     pango_cairo_context_set_font_options(pango_context, font_options);
 
     pango_layout = get_pango_layout(pango_context, font, scale, text);
@@ -80,8 +88,7 @@ render_message(const char *text, double scale,
 
     message = hrt_cairo_buffer_create(total_width, total_height);
     if (!message) {
-        wlr_log(WLR_ERROR, "%s: cannot allocate message: %s", __func__,
-                strerror(errno));
+        wlr_log_errno(WLR_ERROR, "%s: cannot allocate message", __func__);
         goto out;
     }
 
@@ -89,7 +96,7 @@ render_message(const char *text, double scale,
     if (cairo_status(c) != CAIRO_STATUS_SUCCESS) {
         cairo_destroy(c);
         wlr_buffer_drop(&message->base);
-        message = NULL;
+        message = nullptr;
         goto out;
     }
 
@@ -120,6 +127,12 @@ render_message(const char *text, double scale,
                   border_width + border_padding);
     pango_cairo_update_layout(c, pango_layout);
     pango_cairo_show_layout(c, pango_layout);
+    if (cairo_status(c) != CAIRO_STATUS_SUCCESS) {
+        wlr_log(WLR_ERROR, "%s: error while rendering message: %s", __func__,
+                cairo_status_to_string(cairo_status(c)));
+        wlr_buffer_drop(&message->base);
+        message = nullptr;
+    }
     cairo_destroy(c);
 
 out:
