@@ -5,10 +5,12 @@
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_seat.h>
 
+#include <hrt/hrt_session_lock.h>
 #include <hrt/hrt_server.h>
 #include <hrt/hrt_input.h>
 
 #include "idle_impl.h"
+#include "seat_impl.h"
 #include "scene_descriptor.h"
 
 // This function is shamelessly ripped from the tinywl implementation:
@@ -118,9 +120,22 @@ static void seat_motion_absolute(struct wl_listener *listener, void *data) {
 static void seat_button(struct wl_listener *listener, void *data) {
     struct hrt_seat *seat = wl_container_of(listener, seat, button);
     hrt_idle_notify_activity(seat);
-    if (!seat->grabbed) {
-        struct wlr_pointer_button_event *event = data;
+    struct wlr_pointer_button_event *event = data;
 
+    if (hrt_session_locked(seat->server)) {
+        // Manage the focus here so we don't need to manage it in the lisp side:
+        // TODO: it might be cleaner to manage lock surfaces in lisp, which
+        //  would avoid the need for this special case and a few checks
+        //  on the lisp side:
+        double sx, sy;
+        struct wlr_surface *found_surface = NULL;
+        find_view_at(seat->server, seat->cursor->x, seat->cursor->y,
+                     &found_surface, &sx, &sy);
+        if (found_surface) {
+            hrt_seat_keyboard_focus_surface(seat, found_surface);
+            hrt_seat_notify_button(seat, event);
+        }
+    } else if (!seat->grabbed) {
         /* Notify the client with pointer focus that a button press has occurred */
         seat->callbacks->button_event(seat, event);
     }
@@ -129,8 +144,11 @@ static void seat_button(struct wl_listener *listener, void *data) {
 static void seat_axis(struct wl_listener *listener, void *data) {
     struct hrt_seat *seat = wl_container_of(listener, seat, axis);
     hrt_idle_notify_activity(seat);
-    if (!seat->grabbed) {
-        struct wlr_pointer_axis_event *ev = data;
+
+    struct wlr_pointer_axis_event *ev = data;
+    if (hrt_session_locked(seat->server)) {
+        hrt_seat_notify_axis(seat, ev);
+    } else if (!seat->grabbed) {
         seat->callbacks->wheel_event(seat, ev);
     }
 }
