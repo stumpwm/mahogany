@@ -23,19 +23,19 @@
 	                           (margin-y 15))
       (write-color-array
        (cffi:foreign-slot-pointer message-theme
-						          '(:struct hrt-message-theme)
-						          'font-color)
-	   (mh/theme:theme-font-color theme))
+				  '(:struct hrt-message-theme)
+				  'font-color)
+       (mh/theme:theme-font-color theme))
       (write-color-array
        (cffi:foreign-slot-pointer message-theme
-						          '(:struct hrt-message-theme)
-						          'background-color)
-	   (mh/theme:theme-background-color theme))
+				  '(:struct hrt-message-theme)
+				  'background-color)
+       (mh/theme:theme-background-color theme))
       (write-color-array
        (cffi:foreign-slot-pointer message-theme
-						          '(:struct hrt-message-theme)
-						          'border-color)
-	   (mh/theme:theme-border-color theme))
+				  '(:struct hrt-message-theme)
+				  'border-color)
+       (mh/theme:theme-border-color theme))
       (hrt-toast-message
        server
        (output-hrt-output output)

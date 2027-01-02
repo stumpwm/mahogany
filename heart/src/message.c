@@ -2,6 +2,8 @@
 #include <pango/pangocairo.h>
 #include <drm_fourcc.h>
 
+#include "pango/pango-layout.h"
+#include "pango/pango-types.h"
 #include "render/cairo_buffer.h"
 #include "wlr/interfaces/wlr_buffer.h"
 #include "wlr/util/log.h"
@@ -48,7 +50,7 @@ static cairo_font_options_t *get_font_options() {
 
 static struct hrt_cairo_buffer *
 render_message(const char *text, double scale,
-               struct hrt_message_theme *theme) {
+               struct hrt_message_theme *theme, int max_width) {
     /* TODO: configurable options: font (name/size), bg/fg color, border, per-output scale */
     char *font         = theme->font;
     int border_padding = theme->message_padding;
@@ -78,6 +80,7 @@ render_message(const char *text, double scale,
         wlr_log(WLR_ERROR, "%s: cannot get pango layout", __func__);
         goto out;
     }
+    pango_layout_set_width(pango_layout, max_width * PANGO_SCALE);
 
     int text_width, text_height;
     pango_layout_get_pixel_size(pango_layout, &text_width, &text_height);
@@ -273,7 +276,7 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
                     &framed_box))
         return false;
 
-    struct hrt_cairo_buffer *message = render_message(text, scale, theme);
+    struct hrt_cairo_buffer *message = render_message(text, scale, theme, framed_box.width);
     if (!message)
         return false;
 
