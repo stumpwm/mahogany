@@ -85,6 +85,15 @@ static void view_unmapped(struct hrt_view *view) {
   puts("View unmapped");
 }
 
+static struct hrt_output *view_get_output(struct hrt_view *view) {
+    puts("veiw output requested");
+    if(server.current_output) {
+        return server.current_output->output;
+    } else {
+        return nullptr;
+    }
+}
+
 static void view_size_changed(struct hrt_view *view) {
     puts("View size changed");
 }
@@ -126,6 +135,7 @@ static struct hrt_message_theme theme = {
 };
 
 static void show_message() {
+    puts(" Showing message");
     char text[64];
     snprintf(text, sizeof(text) - 1, "test message %u\ngravity: %s",
              server.message_counter, gravity_names[server.message_gravity]);
@@ -183,14 +193,15 @@ static const struct hrt_seat_callbacks seat_callbacks = {
 };
 
 static const struct hrt_view_callbacks view_callbacks = {
-    .new_view       = &new_view_callback,
-    .view_destroyed = &view_destroy_callback,
-    .view_size_changed = &view_size_changed,
-    .view_mapped = &view_mapped,
-    .view_unmapped = &view_unmapped,
-    .request_minimize = &view_callback,
-    .request_maximize = &view_callback,
+    .new_view           = &new_view_callback,
+    .view_destroyed     = &view_destroy_callback,
+    .view_size_changed  = &view_size_changed,
+    .view_mapped        = &view_mapped,
+    .view_unmapped      = &view_unmapped,
+    .request_minimize   = &view_callback,
+    .request_maximize   = &view_callback,
     .request_fullscreen = &view_fullscreen_callback,
+    .get_view_output = &view_get_output,
 };
 
 int main(int argc, char *argv[]) {
