@@ -1,6 +1,6 @@
 executable(
-  'example',
-  files('main.c'),
+  'messages',
+  files('messages.c'),
   dependencies: heart,
   build_by_default: get_option('example')
 )
