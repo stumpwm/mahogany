@@ -52,17 +52,21 @@ also \"Configuration DSL\"\) in the ASDF manual."
   (let* ((err-obj (hrt:timer-handle-data timer))
          (err-msg (loadrc-err-err-msg err-obj))
          (err-file (loadrc-err-err-file err-obj))
-         (path (make-pathname :directory (pathname-directory err-file)))
-         (msg (format nil "Error loading config: ~%~a~%Full error in ~A"
-                      ;; TODO: find a smart method to pick the truncation limit:
-                      (if (> (length err-msg) 40)
-                          (concatenate 'string (subseq err-msg 0 40) "...")
-                          err-msg)
-                      path)))
-    (declare (type loadrc-err err-obj))
-    (toast-message *compositor-state* msg
-                   :ms-delay 5000
-                   :theme *message-error-theme*))
+         (path (make-pathname :directory (pathname-directory err-file))))
+    (flet ((toast-err (len)
+             (let ((msg (format nil "Error loading config: ~%~a~%Full error in ~A"
+                                (if (> (length err-msg) len)
+                                    (concatenate 'string (subseq err-msg 0 len) "...")
+                                    err-msg)
+                                path)))
+               (toast-message *compositor-state*
+                              msg
+                              :ms-delay 10000
+                              :theme *message-error-theme*))))
+      (declare (type loadrc-err err-obj))
+      (unless (toast-err 180)
+        ;; This still might be too big...
+        (toast-err 40))))
   (hrt:timer-handle-destroy timer))
 
 (defun make-loadrc-err (rc-file condition timestamp)
