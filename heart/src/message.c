@@ -53,8 +53,9 @@ render_message(const char *text, double scale,
                struct hrt_message_theme *theme, int max_width) {
     /* TODO: configurable options: font (name/size), bg/fg color, border, per-output scale */
     char *font         = theme->font;
-    int border_padding = theme->message_padding;
-    int border_width   = theme->message_border_width;
+    const int border_padding = theme->message_padding;
+    const int border_width   = theme->message_border_width;
+    const int reserved_space = (border_padding + border_width) * 2;
 
     struct hrt_cairo_buffer *message   = NULL;
     PangoContext *pango_context        = NULL;
@@ -80,14 +81,14 @@ render_message(const char *text, double scale,
         wlr_log(WLR_ERROR, "%s: cannot get pango layout", __func__);
         goto out;
     }
-    pango_layout_set_width(pango_layout, max_width * PANGO_SCALE);
+    pango_layout_set_width(pango_layout, (max_width-reserved_space) * PANGO_SCALE);
 
     int text_width, text_height;
     pango_layout_get_pixel_size(pango_layout, &text_width, &text_height);
 
     /* add border dimensions */
-    int total_width  = text_width + ((border_width + border_padding) * 2);
-    int total_height = text_height + ((border_width + border_padding) * 2);
+    int total_width  = text_width + reserved_space;
+    int total_height = text_height + reserved_space;
 
     message = hrt_cairo_buffer_create(total_width, total_height);
     if (!message) {
@@ -277,12 +278,15 @@ bool hrt_toast_message(struct hrt_server *server, struct hrt_output *output,
         return false;
 
     struct hrt_cairo_buffer *message = render_message(text, scale, theme, framed_box.width);
-    if (!message)
+    if (!message) {
+        wlr_log(WLR_ERROR, "Failed to render message");
         return false;
+    }
 
     struct wlr_box message_box;
     if (!compute_scaled_box(message->base.width, message->base.height, scale,
                             &message_box)) {
+        wlr_log(WLR_ERROR, "Failed to show message: scale or box invalid");
         wlr_buffer_drop(&message->base);
         return false;
     }
