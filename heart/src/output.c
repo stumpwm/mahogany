@@ -297,9 +297,17 @@ static void output_build_state(struct hrt_server *server,
 static bool finish_configure(struct hrt_server *server,
                              struct hrt_output *output,
                              struct hrt_output_config *config) {
-    bool enabled = config && config->enabled;
+    // At this point we are done with the configuration,
+    // so we can look at the config state of the output instead of looking
+    // at the config itself:
+    bool enabled = output->wlr_output->enabled;
+
     hrt_scene_output_set_enabled(output->scene, enabled);
+
+    // We need to unconditionally arrange the popups that might have been
+    // placed (or should be placed) on this output:
     hrt_layer_shell_arrange_popups(output);
+
     if (!enabled) {
         struct wlr_output_layout_output *cur_layout = output->layout;
         if (cur_layout) {
