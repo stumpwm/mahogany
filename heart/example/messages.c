@@ -78,16 +78,16 @@ static void new_view_callback(struct hrt_view *view) {
 }
 
 static void view_mapped(struct hrt_view *view) {
-  puts("View Mapped");
+    puts("View Mapped");
 }
 
 static void view_unmapped(struct hrt_view *view) {
-  puts("View unmapped");
+    puts("View unmapped");
 }
 
 static struct hrt_output *view_get_output(struct hrt_view *view) {
     puts("veiw output requested");
-    if(server.current_output) {
+    if (server.current_output) {
         return server.current_output->output;
     } else {
         return nullptr;
@@ -102,7 +102,8 @@ static void view_callback(struct hrt_view *view) {
     puts("Generic callback called");
 }
 
-static bool view_fullscreen_callback(struct hrt_view *view, struct hrt_output *output, bool set) {
+static bool view_fullscreen_callback(struct hrt_view *view,
+                                     struct hrt_output *output, bool set) {
     puts("Generic callback called");
     return false;
 }
@@ -111,28 +112,28 @@ static void view_destroy_callback(struct hrt_view *view) {
     puts("View destroy callback called");
 }
 
-static const char *gravity_names[] = {
-    "top right",
-    "top left",
-    "bottom right",
-    "bottom left",
-    "right",
-    "left",
-    "top",
-    "bottom",
-    "center"
-};
+static const char *gravity_names[] = {"top right",   "top left", "bottom right",
+                                      "bottom left", "right",    "left",
+                                      "top",         "bottom",   "center"};
 
 static struct hrt_message_theme theme = {
-    .font             = "monospace 15",
-    .font_color       = {1, 1, 1, 1},
-    .background_color = {0, 0, 0, 1},
-    .border_color     = {1, 1, 1, 1},
+    .font                 = "monospace 15",
+    .font_color           = {1, 1, 1, 1},
+    .background_color     = {0, 0, 0, 1},
+    .border_color         = {1, 1, 1, 1},
     .message_border_width = 1,
     .message_padding      = 5,
     .margin_x             = 15,
     .margin_y             = 15,
 };
+
+static void increment_message_properties() {
+    server.message_counter++;
+    server.message_gravity++;
+    if (server.message_gravity > GRAVITY_MAX) {
+        server.message_gravity = 0;
+    }
+}
 
 static void show_message() {
     puts(" Showing message");
@@ -143,12 +144,24 @@ static void show_message() {
         hrt_toast_message(&server.server, server.current_output->output, text,
                           server.message_gravity, &theme, 5000);
     if (shown) {
-        server.message_counter++;
-        server.message_gravity++;
-        if (server.message_gravity > GRAVITY_MAX) {
-            server.message_gravity = 0;
+        increment_message_properties();
+    }
+}
+
+static void read_and_show_message() {
+    char *line = nullptr;
+    size_t len = 0;
+
+    puts("Enter a message to display:\n");
+    if (getline(&line, &len, stdin)) {
+        bool shown =
+            hrt_toast_message(&server.server, server.current_output->output,
+                              line, server.message_gravity, &theme, 5000);
+        if (shown) {
+            increment_message_properties();
         }
     }
+    free(line);
 }
 
 static bool keyboard_callback(struct hrt_seat *seat,
@@ -166,6 +179,9 @@ static bool keyboard_callback(struct hrt_seat *seat,
         printf(" %s", buffer);
         if (strcmp(buffer, "m") == 0 && server.current_output != NULL) {
             show_message();
+        } else if (strcmp(buffer, "M") == 0 &&
+                   server.current_output != nullptr) {
+            read_and_show_message();
         } else if (strcmp(buffer, "o") == 0 &&
                    wl_list_length(&server.outputs) > 1) {
             server.current_output =
@@ -201,7 +217,7 @@ static const struct hrt_view_callbacks view_callbacks = {
     .request_minimize   = &view_callback,
     .request_maximize   = &view_callback,
     .request_fullscreen = &view_fullscreen_callback,
-    .get_view_output = &view_get_output,
+    .get_view_output    = &view_get_output,
 };
 
 int main(int argc, char *argv[]) {
